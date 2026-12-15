@@ -877,7 +877,7 @@ d-=540;if(d<pi*R){let a=d/R;return [870+r*Math.sin(a),340+r*Math.cos(a),a]}
 d-=pi*R;if(d<540)return [870-d,340-r,pi]
 let a=pi+(d-540)/R;return [330+r*Math.sin(a),340+r*Math.cos(a),a]}
 function path(r,col,w){c.beginPath();c.moveTo(330,340+r);c.lineTo(870,340+r);c.arc(870,340,r,pi/2,-pi/2,true);c.lineTo(330,340-r);c.arc(330,340,r,-pi/2,pi/2,true);c.closePath();c.lineWidth=w;c.strokeStyle=col;c.stroke()}
-const slowRate=.25,slowAt=14.25-5*slowRate,slowEnd=14.52
+const slowRate=.4,slowAt=14.25-3.5*slowRate,slowEnd=14.52
 function sim(s){let elapsed=s-slowAt;return elapsed<0?s:s<slowAt+(slowEnd-slowAt)/slowRate?slowAt+elapsed*slowRate:slowEnd+elapsed-(slowEnd-slowAt)/slowRate}
 function track(){
 c.setTransform(1.2,0,0,1.2,0,0);box(0,0,1200,680,'#070f21')
@@ -895,7 +895,7 @@ function paint(t){
 c.drawImage(bg,0,0,1200,680)
 let live=running||finished,rows=Array.from({length:N},(_,i)=>({i,p:live?progress(t,i):0,l:live?laneAt(t,i):i})).sort((a,b)=>b.p-a.p),me=rows[0]
 let slow=running&&t>=slowAt&&t<slowEnd; if(running&&t>0)return side(t,rows,slow)
-txt(slow?'0.25×  SLOW MOTION':finished?'경주 종료':t<=0?'NIGHT DERBY':me.p>.88?'마지막 직선':me.p>.5&&me.l>.1?'바깥 주행':me.p>.5?'후반 경주':'전반 경주',521,282,30,'#ffde83')
+txt(slow?slowRate+'×  SLOW MOTION':finished?'경주 종료':t<=0?'NIGHT DERBY':me.p>.88?'마지막 직선':me.p>.5&&me.l>.1?'바깥 주행':me.p>.5?'후반 경주':'전반 경주',521,282,30,'#ffde83')
 c.fillStyle='white';c.font='bold 29px Arial';c.fillText(t>0?'선두 '+(me.i+1)+'번 '+name(me.i):N+'마리 출전',521,337,340)
 box(365,377,312,6,'#123e2f');box(365,377,312*Math.min(1,me.p),6,'#ffce5c')
 box(726,259,188,137,'#101e3a');txt(t<=0?'출전 정보':'선두 순위',820,280,18,'#e1d5a9')

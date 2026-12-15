@@ -4,4 +4,4 @@
 
 폰 크롬에서 https://f1careca-cpu.github.io/unppal-app/ 을 열고 메뉴(⋮) → 홈 화면에 추가 → 설치
 
-원본: lucky-arcade 928ca1d
+원본: lucky-arcade 928ca1d + 경마 슬로모션 0.4배
