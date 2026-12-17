@@ -259,7 +259,7 @@ main #toolbar,main #toolbar .acts{gap:2px}
 main #toolbar button:not([hidden]){font-size:10px;padding:0 3px}
 main #toolbar .acts :is(#go,#allGo,#pinGo):not([hidden]){font-size:11px}
 }
-main[data-game="1"] #toolbar{display:grid;grid-template-columns:auto 65px 92px 68px 100px 94px 75px;gap:6px;justify-content:center;margin:8px auto}
+main[data-game="1"] #toolbar{display:grid;grid-template-columns:auto 65px 92px 68px 100px 94px 75px 80px;gap:6px;justify-content:center;margin:8px auto}main[data-game="1"] #toolbar #clearWheel:not([hidden]){width:100%;min-width:0;margin:0}
 main[data-game="1"] #toolbar .acts,main[data-game="1"] #ladderEdit{display:contents}
 main[data-game="1"] #toolbar :is(button,select):not([hidden]){min-width:0;width:100%;height:32px;min-height:0;padding:0 4px;font-size:13px;letter-spacing:-.4px}
 main[data-game="1"] #toolbar .acts #allGo:not([hidden]){width:100%;min-width:0;padding:0;height:33px;font-size:14px}
@@ -423,6 +423,10 @@ function ask(text,yes){let d=$('#ask');d.querySelector('p').textContent=text;d.q
 const $=s=>document.querySelector(s),cv=$('#game'),c=cv.getContext('2d'),go=$('#go'),mixBtn=$('#mix'),msg=$('#msg'),order=$('#order')
 const names=['불꽃','바다','망고','새벽','솔잎','별빛'],colors=['#e13b35','#2676d9','#e6970c','#9252ca','#008862','#d93e85'],coats=['#914726','#373035','#d6974e','#e7daca','#644032','#a56137']
 const buf=new Uint32Array(1)
+let gamePaused=false,pausedAt=0,pauseAcc=0
+function gnow(){return (gamePaused?pausedAt:performance.now())-pauseAcc}
+function pauseLabel(){const t=gamePaused?'계속 ▶':'Ⅱ 일시정지';if(mode===1)$('#allGo').textContent=t;else if(mode!==3)go.textContent=t}
+function togglePause(){if(!running)return;if(mode===3)return pinGo.onclick();gamePaused=!gamePaused;if(gamePaused){pausedAt=performance.now();if(ac)ac.suspend()}else{pauseAcc+=performance.now()-pausedAt;if(ac)ac.resume()}pauseLabel();if(mode===1)ladderUI();msg.dataset.p=gamePaused?1:''}
 function drawInt(n){let v,limit=4294967296-4294967296%n;do{v=crypto.getRandomValues(buf)[0]}while(v>=limit);return v%n}
 
 names.push('번개','태풍');colors.push('#6244dc','#243547');coats.push('#bc7340','#e4d3b7')
@@ -445,7 +449,7 @@ sound.onclick=()=>{
  if(ac)bus.gain.value=enabled?.65:0
  if(mode)playScore(enabled&&running)
  else if(!enabled)musicStop(.08)
- else if(running&&!mode){if(atGate)roar((performance.now()-start)/1000);else musicStart()}
+ else if(running&&!mode){if(atGate)roar((gnow()-start)/1000);else musicStart()}
  updateAudioButton()
 }
 function updateAudioButton(){
@@ -983,7 +987,7 @@ function countdown(now){
  const elapsed=Math.max(0,(now-start)/1000)
  if(elapsed>=3){launchRace();return}
  const digit=3-Math.floor(elapsed)
- if(lastDigit!==digit){lastDigit=digit;note(690,600,.18,.14);go.textContent='출발 '+digit;msg.textContent=digit+'초 후 출발'}
+ if(lastDigit!==digit){lastDigit=digit;note(690,600,.18,.14);msg.textContent=digit+'초 후 출발'}
  showGate(elapsed);queueGameFrame(countdown)
 }
 let lastDigit=0
@@ -1041,14 +1045,11 @@ function playScore(on){
  backing={node,timer:setInterval(schedule,65)}
 }
 function lock(v){if(mode)playScore(v);if(v){bits=[];fireworks=[];fg.clearRect(0,0,fx.width,fx.height)}setAuto(false)
-for(const b of [$('#autoMix'),$('#autoPin')]){
- b.disabled=false;b.classList.toggle('stopGame',v)
- if(v){b.textContent='종료';b.title='게임 종료';b.removeAttribute('aria-pressed')}
- else b.removeAttribute('title')
-}
-go.disabled=num.disabled=mixBtn.disabled=$('#clearWheel').disabled=v;document.querySelectorAll('nav input,nav button,#tabs button,#prizes input,#rules input').forEach(e=>e.disabled=v)}
-go.onclick=()=>{if(running)return;audio();lock(true);running=true;finished=false;finishShot=null;cv.classList.remove('doneRace');racePlan();gateSeed=Math.random()*2;atGate=true;crowdBus=null;roar();lastDigit=0;start=performance.now();order.replaceChildren();$('#snap').hidden=true;countdown(start)}
-function launchRace(){atGate=false;msg.textContent='경주 진행 중';musicStart();strides.length=0;prev=-1;cast={done:new Set(),order:'',queue:[],cur:null};lastBeat=0;go.textContent='경주 중';order.textContent='';start=performance.now()-750
+for(const b of [$('#autoMix'),$('#autoPin')]){b.disabled=v;b.classList.remove('stopGame');b.removeAttribute('title')}
+if(!v)gamePaused=false
+go.disabled=false;$('#clearWheel').disabled=false;num.disabled=mixBtn.disabled=v;document.querySelectorAll('nav input,nav button,#tabs button,#prizes input,#rules input').forEach(e=>e.disabled=v)}
+go.onclick=()=>{if(running)return;audio();lock(true);running=true;finished=false;finishShot=null;cv.classList.remove('doneRace');racePlan();gateSeed=Math.random()*2;atGate=true;crowdBus=null;roar();lastDigit=0;start=gnow();order.replaceChildren();$('#snap').hidden=true;pauseLabel();countdown(start)}
+function launchRace(){atGate=false;msg.textContent='경주 진행 중';musicStart();strides.length=0;prev=-1;cast={done:new Set(),order:'',queue:[],cur:null};lastBeat=0;pauseLabel();order.textContent='';start=gnow()-750
 note(1250,1240,.55,.24,0.0);rush(3200,.42,.32,0.0);rush(660,.31,4,0.05);rush(820,.3,3,2.25);rush(700,.45,3,6.15);rush(790,.34,4,8.55);rush(720,.41,3,11.25);rush(960,.56,5,13.35);rush(840,.5,3,17.7)
 ;[523,659,784,1047].forEach((f,i)=>note(f,f,.53,.12,18.77+i*.13,'triangle'));queueGameFrame(tick)}
 const tabs=[...document.querySelectorAll('#tabs button')],titles=['경마','사다리','룰렛','핀볼'],actions=['경주 시작','사다리 타기','룰렛 돌리기','핀볼 출발'],help=['모든 말의 순위 확률은 같습니다 · 약 21초','가로선을 만나면 옆으로 이동합니다 · 출발 전 가로줄을 바꿀 수 있어요','구슬이 들어간 칸의 사람이 당첨됩니다 · 돌아갈 때 원판을 탭하면 바로 결과','범퍼를 통과해 맨 먼저 결승선에 닿는 공이 우승합니다']
@@ -1215,14 +1216,14 @@ num.disabled=started&&!all
 document.querySelectorAll('nav button,nav input,#prizes input,#rules input').forEach(el=>el.disabled=started)
 for(let id of ['depth','addRung'])$('#'+id).disabled=started
 $('#autoMix').disabled=started&&!running;mixBtn.disabled=started||running
-$('#restart').hidden=!records.length||all||running;$('#addRung').hidden=!$('#restart').hidden;$('#restart').disabled=running;$('#allGo').disabled=running;$('#allGo').hidden=false;$('#allGo').textContent=all?'새 게임 ▶':running?'진행 중':records.length?'이어 출발':'전체 출발'
+$('#restart').hidden=!records.length||all||running;$('#addRung').hidden=!$('#restart').hidden;$('#restart').disabled=running;$('#allGo').disabled=false;$('#allGo').hidden=false;$('#allGo').textContent=all?'새 게임 ▶':running?(gamePaused?'계속 ▶':'Ⅱ 일시정지'):records.length?'나머지 출발':'전체 출발'
 board.style.cursor='default'
 tops.replaceChildren();bottoms.replaceChildren()
 for(let i=0;i<N;i++){
 let b=document.createElement('button'),n=document.createElement('span'),l=document.createElement('small'),st=document.createElement('em'),av=document.createElement('i')
 let done=records.includes(i)
 st.textContent='START';av.className='ava';portrait(av,i);n.className='num';n.textContent=done?'✓':i+1;l.textContent=started?ladderNames[i]:name(i);b.append(st,av,n,l);b.title=(i+1)+'번 '+l.textContent
-b.setAttribute('aria-label',b.title+(done?' 도착':' 출발'));b.disabled=done||running
+b.setAttribute('aria-label',b.title+(done?' 도착':' 출발'));b.disabled=done||crowd.some(r=>r.id===i)
 b.style.setProperty('--tone',palette[i]);b.className=done?'done':active===i?'active':''
 b.onclick=()=>startOne(i);tops.append(b)
 let d=document.createElement('div'),hit=records.find(v=>routes[v].at(-1)===i)
@@ -1234,7 +1235,7 @@ d.classList.toggle('gold',/^(당첨|1등|우승|대상|상품)/.test(what.textCo
 d.replaceChildren(ic,what,who)}
 bottoms.append(d)}
 $('#doneCount').textContent=records.length+' / '+N+'명 완료'
-$('#guide').textContent=running?(crowd.length?'모두 함께 내려가는 중…':ladderNames[active]+' 내려가는 중…'):all?'모두 도착했습니다. 사다리 위에서 결과를 확인하세요.':records.length?ladderNames[records.at(-1)]+' → '+prize(routes[records.at(-1)].at(-1))+' · 다음 번호를 누르세요.':'위쪽 번호를 누르면 한 명씩 출발합니다.'
+$('#guide').textContent=running?(gamePaused?'일시정지 중 · 계속을 누르면 이어서 내려갑니다':(k=>k.length===1?ladderNames[k[0].id]+' 내려가는 중… 다른 캐릭터도 바로 출발할 수 있어요':k.length+'명 내려가는 중…')(crowd.filter(r=>!r.done))):all?'모두 도착했습니다. 사다리 위에서 결과를 확인하세요.':records.length?ladderNames[records.at(-1)]+' → '+prize(routes[records.at(-1)].at(-1))+' · 다음 번호를 누르세요.':'위쪽 번호를 누르면 한 명씩 출발합니다.'
 $('#tip').textContent='이름과 결과는 첫 출발 전에 수정하세요'
 $('#odds').textContent=started?'경로 확정':'결과 위치 무작위'
 $('#info').textContent='번호를 누르면 전체 경로가 열리고, 도착한 상자만 공개됩니다.'
@@ -1305,41 +1306,33 @@ textAt('✦   SECRET   ✦',w/2,mid-32,12,'#f4c14f')
 textAt('숨겨진 사다리',w/2,mid,24,'#ffffff')
 textAt('캐릭터를 누르거나 전체 출발을 선택하세요',w/2,mid+32,13,'#9aa3c2')}}
 function startOne(i){
-if(running||records.includes(i)||mode!==1)return
-if(!started){ladderNames=Array.from({length:N},(_,k)=>name(k));started=true}
-audio();running=true;lock(true);active=i;progressL=0;ladderUI()
-let epoch=performance.now(),last=-1,landed=null,duration=Math.min(8900,steps(i).at(-1)[2]*99)
-function drop(now){
-progressL=Math.max(0,Math.min(1,(now-epoch)/duration))
-let step=Math.floor(progressL*depth)
-if(step!==last){last=step;if(step%3===0)note(670-step*8,370,.065,.045)}
-paintBoard()
-if(progressL<1)return queueGameFrame(drop)
-if(landed===null){landed=now;note(480,370,.12,.1)}
-if(now-landed<330)return queueGameFrame(drop)
-records.push(i);running=false;active=-1;finished=records.length===N
-if(finished)count[1]++
-lock(false);ladderUI();note(660,830,.26,.14);note(990,1100,.21,.1,.13);ladderParty(i)}
-queueGameFrame(drop)}
+if(mode!==1||records.includes(i)||crowd.some(r=>r.id===i))return
+launchLadder([i])}
 function ladderParty(id){if(finished)finale();else if(/당첨|1등|우승|대상|상품/.test(prize(routes[id].at(-1))))confetti(80)}
 function startAll(){
-if(running||mode!==1)return
-let ids=routes.map((_,i)=>i).filter(i=>!records.includes(i));if(!ids.length)return
+if(mode!==1)return
+launchLadder(routes.map((_,i)=>i).filter(i=>!records.includes(i)&&!crowd.some(r=>r.id===i)))}
+let ladderLoop=false
+function launchLadder(ids){
+if(!ids.length)return
 if(!started){ladderNames=Array.from({length:N},(_,k)=>name(k));started=true}
-audio();running=true;lock(true);active=-1
-crowd=ids.map(id=>{let el=document.createElement('div');el.className='runner';portrait(el,id);$('#ladderStage').append(el);return {id,el,f:0,done:false,dur:Math.min(8900,steps(id).at(-1)[2]*99)}})
-ladderUI()
-let epoch=performance.now(),last=-1
+audio();active=-1
+const t0=gnow()
+for(const id of ids){let el=document.createElement('div');el.className='runner';portrait(el,id);$('#ladderStage').append(el);crowd.push({id,el,f:0,done:false,t0,last:-1,dur:Math.min(8900,steps(id).at(-1)[2]*99)})}
+if(!running){running=true;lock(true)}
+ladderUI();pauseLabel()
+if(ladderLoop)return
+ladderLoop=true
 function fall(now){
-let t=now-epoch,step=Math.floor(t/260)
-if(step!==last){last=step;note(640-step*6,380,.06,.04)}
-for(let r of crowd){r.f=Math.min(1,t/r.dur);if(!r.done&&t>=r.dur+330){r.done=true;records.push(r.id);r.el.remove();note(660,830,.2,.11);let hit=/당첨|1등|우승|대상|상품/.test(prize(routes[r.id].at(-1)));if(hit)confetti(60);ladderUI()}}
+if(!running||mode!==1){ladderLoop=false;return}
+for(let r of crowd){let t=now-r.t0,step=Math.floor(t/260);if(step!==r.last&&!r.done){r.last=step;if(r===crowd.find(q=>!q.done))note(640-step*6,380,.06,.04)}
+r.f=Math.min(1,Math.max(0,t/r.dur));if(!r.done&&t>=r.dur+330){r.done=true;records.push(r.id);r.el.remove();note(660,830,.2,.11);let hit=/당첨|1등|우승|대상|상품/.test(prize(routes[r.id].at(-1)));if(hit)confetti(60);ladderUI()}}
 paintBoard()
 if(crowd.some(r=>!r.done))return queueGameFrame(fall)
-crowd=[];running=false;finished=records.length===N;if(finished)count[1]++
+ladderLoop=false;crowd=[];running=false;finished=records.length===N;if(finished)count[1]++
 lock(false);ladderUI();note(660,830,.26,.14);note(990,1100,.21,.1,.13);if(finished)finale()}
 queueGameFrame(fall)}
-$('#allGo').onclick=()=>{if(records.length===N)newGame();else startAll()}
+$('#allGo').onclick=()=>{if(running)return togglePause();if(records.length===N)newGame();else startAll()}
 const wheelKey='luckyArcade.wheel.1'
 let drawn=[],roster=[],snapshot=null,storable=true,target=-1
 try{
@@ -1373,7 +1366,7 @@ msg.textContent=!n?'':locked?drawn.length+'등 · '+name(drawn.at(-1))+' 당첨'
 go.textContent=n?(drawn.length+1)+'등 뽑기 ▶':'새 게임 ▶'
 go.disabled=false;standings();angle=0;renderExtra(0)
 }
-function newGame(){if(running)return;setAuto(false)
+function newGame(){if(running)stopGame();setAuto(false)
 if(mode===1){rungs=[];records=[];started=false}
 if(mode===2){drawn=[];roster=[];storeWheel();snapshot=null}
 finished=false;order.textContent='';setup();window.scrollTo(0,0)}
@@ -1505,7 +1498,7 @@ for(let r=0;r<N;r++){
  }
 }
 c.font='15px '+NF;c.textAlign='center';c.fillStyle='#9aa3c2';c.fillText(running?'원판을 탭하면 바로 결과로 넘어가요':n?m+'칸 · 1인 '+(m/n)+'칸 · 당첨 확률 1/'+n:'모든 순위가 정해졌어요',974,608,380)}
-cv.addEventListener('click',()=>{if(!running||mode!==2||!spin)return;let t=(performance.now()-start)/1000;if(t<spin.D-.7)start=performance.now()-(spin.D-.7)*1000})
+cv.addEventListener('click',()=>{if(!running||mode!==2||!spin||gamePaused)return;let t=(gnow()-start)/1000;if(t<spin.D-.7)start=gnow()-(spin.D-.7)*1000})
 
 const deck=$('#pinDeck'),pc=$('#tableCanvas'),g=pc.getContext('2d'),pinGo=$('#pinGo')
 const SECT=4,finishY=SECT*1440+740,armT=54*SECT/6,jetT=59*SECT/6,gateT=66*SECT/6,dt=1/120,rad=24,paints=['#ff6469','#4aaaff','#ffc145','#bb83ff','#28d6a4','#ff77b0','#8189ff','#87d1e7']
@@ -1653,7 +1646,7 @@ if($('#routeInfo').textContent!==route)$('#routeInfo').textContent=route
 const done=arrivals.length===N
 $('#rankTitle').textContent=done?'최종 순위':'실시간 순위'
 $('#pinStatus').textContent=done?'완주 · '+balls.find(b=>b.i===arrivals.at(-1)).time.toFixed(2)+'초':running?(pausedPin?'일시 정지':clockPin<1.5?'출발 준비':simTime.toFixed(1)+'초 · '+(arrivals.length||balls.some(b=>b.y>lip-90)?'FINAL':zones[world(Math.min(SECT-1,Math.floor(Math.max(...balls.map(b=>b.y))/sector)))])+'　'+arrivals.length+' / '+N+' 도착'):SECT+'구간 · 주황 화살표 반동 · 회전문 결승'
-pinGo.textContent=innerWidth<370?(running?(pausedPin?'계속':'일시정지'):done?'다시 시작':'핀볼 시작'):running?(pausedPin?'계속 ▶':'Ⅱ 일시 정지'):done?'다시 출발':'핀볼 시작 ▶'
+pinGo.textContent=innerWidth<370?(running?(pausedPin?'계속':'일시정지'):done?'다시 시작':'핀볼 시작'):running?(pausedPin?'계속 ▶':'Ⅱ 일시정지'):done?'다시 출발':'핀볼 시작 ▶'
 for(let e of [$('#courseShuffle'),$('#mixPin')])e.disabled=running
 let list=$('#ranking');list.replaceChildren()
 const sorted=balls.slice().sort((a,b)=>a.done?b.done?arrivals.indexOf(a.i)-arrivals.indexOf(b.i):-1:b.done?1:b.y-a.y)
@@ -1737,7 +1730,7 @@ if(Math.abs(b.x-400)<o*mouth-rad*.45)return
 b.y=y-rad;b.vy=-(520+randomPin()*240);b.vx=range(b.vx*.4+(randomPin()-.5)*320,-260,260);b.kick=simTime;gateHits++
 spark(b.x,y,'#ff5577',true);note(300,950,.12,.08)}
 function bombPos(){return {x:400,y:neck-84,r:22}}
-const bombEvery=4
+const bombEvery=3
 function bombArmed(t){return bombT<0||t-bombT>=bombEvery}
 function explode(by){
 let m=bombPos();bombT=simTime;bombBy=by.i
@@ -2028,7 +2021,8 @@ band(bm.x+15,bm.y-24,bm.x+22,bm.y-33,2.5,'#d7b37a');disk(bm.x+22+Math.random()*2
 sayPin('BOMB',bm.x,bm.y+40,13,'#ff9a9a')}
 else if(bombT>=0&&tt-bombT<1.4){let f=(tt-bombT)/1.4
 g.globalAlpha=Math.max(0,1-f*1.6);disk(bm.x,bm.y,60+f*380,'#ffb34766');disk(bm.x,bm.y,30+f*160,'#fff4c8aa')
-g.globalAlpha=Math.max(0,1-f);sayPin('BOOM!',400,bm.y-110-f*40,46+f*12,'#ffde59');g.globalAlpha=1}}
+g.globalAlpha=Math.max(0,1-f);sayPin('BOOM!',400,bm.y-110-f*40,46+f*12,'#ffde59');g.globalAlpha=1}
+if(bombT>=0&&!bombArmed(tt)&&tt<gateT){let left=bombEvery-(tt-bombT),k=Math.ceil(left),pop=1-(k-left);g.globalAlpha=.3;halo(bm.x,bm.y,40,'#ff3030');disk(bm.x,bm.y,bm.r,'#8a90ad');band(bm.x+15,bm.y-24,bm.x+22,bm.y-33,2.5,'#d7b37a');g.globalAlpha=.4+.3*pop;sayPin(String(k),bm.x,bm.y+2,36+12*pop,'#ffd1dc');g.globalAlpha=1}}
 g.save();g.globalCompositeOperation='lighter'
 for(let s of rings){let f=(tt-s.t)*2;g.globalAlpha=(1-f)*.85;ring(s.x,s.y,10+f*s.r,5*(1-f)+.4,s.color);halo(s.x,s.y,65*(1-f)+1,s.color)}
 for(let s of sparks){let f=tt-s.t;g.globalAlpha=1-f/.46;let x=s.x+s.vx*f,y=s.y+s.vy*f+230*f*f;band(x,y,x-s.vx*.042,y-s.vy*.042,3,s.color)}
@@ -2106,7 +2100,7 @@ if(on){audio();autoTimer=setInterval(()=>{let btn=mode===3?$('#mixPin'):mixBtn
 if(running||btn.disabled||mode===1&&started)return setAuto(false)
 if(document.activeElement&&document.activeElement.matches('nav input,#rules input'))return
 quietMix=true;btn.click();quietMix=false},420)}}
-for(let b of [$('#autoMix'),$('#autoPin')])b.onclick=()=>running?stopGame():setAuto(!autoTimer)
+for(let b of [$('#autoMix'),$('#autoPin')])b.onclick=()=>{if(!running)setAuto(!autoTimer)}
 for(let b of [go,pinGo,$('#allGo')])b.addEventListener('click',()=>setAuto(false),true)
 $('#mixPin').onclick=()=>{if(!running){sequence=shuffle();resetExtraWithPin();mixSound()}}
 mixBtn.onclick=()=>{if(mode===3)return $('#mixPin').click()
@@ -2149,16 +2143,15 @@ if(f<1)return queueGameFrame(animate)
 running=false;finished=true;count[mode]++;stats.textContent=titles[mode]+' '+count[mode]+'회'
 if(mode===2){wheelRest=wheelAngle(spin.D);drawn.push(target);if(drawn.length===N-1)drawn.push(pool()[0]);storeWheel()}
 lock(false);go.textContent='다시 하기';if(mode===2)syncWheel();drawn.length===N?finale():confetti(70);[523,659,784].forEach((n,i)=>note(n,n,.32,.15,i*.1))}
-go.onclick=()=>{if(running)return;if(!mode)return raceStart()
+go.onclick=()=>{if(running)return togglePause();if(!mode)return raceStart()
 if(mode===1)return
 if(mode===2&&!pool().length)return newWheel()
-audio();lock(true);running=true;finished=false;beat=-1;$('#snap').hidden=true;if(mode!==2)order.textContent='';msg.textContent=titles[mode]+' 진행 중';go.textContent='진행 중'
+audio();lock(true);running=true;finished=false;beat=-1;$('#snap').hidden=true;if(mode!==2)order.textContent='';msg.textContent=titles[mode]+' 진행 중';pauseLabel()
 if(mode===2){
-$('#clearWheel').disabled=true
 if(!drawn.length)roster=Array.from({length:N},(_,i)=>name(i))
 makeSpin();spinT=0}
 if(mode===3){makePins(true);lastPin=performance.now();rafPin=requestAnimationFrame(pinLoop);return}
-start=performance.now();queueGameFrame(animate)}
+start=gnow();queueGameFrame(animate)}
 function switchTab(i){
 setAuto(false)
 if(mode===1&&started){rungs=[];records=[];started=false}
@@ -2250,13 +2243,14 @@ setup()
 let gameFrame=0
 function stopGame(){
  if(!running)return
+ gamePaused=false
  cancelAnimationFrame(gameFrame);cancelAnimationFrame(rafPin)
  atGate=false;crowdBus=null;running=false;finished=false;pausedPin=false;musicStop(.1);lock(false)
  if(ac){bus.disconnect();ac.close();ac=null;music.out=null;music.filter=null}
  if(mode===1){active=-1;crowd=[]}
  switchTab(mode)
 }
-function queueGameFrame(fn){gameFrame=requestAnimationFrame(fn)}
+function queueGameFrame(fn){gameFrame=requestAnimationFrame(()=>fn(gnow()))}
 ;(()=>{
 const home=$('#homeLink'),lobby=$('#foyer'),grid=$('#games')
 const logo=$('#brandMark').cloneNode();logo.removeAttribute('id');$('#crest').append(logo)
