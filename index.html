@@ -1407,7 +1407,7 @@ addEventListener('resize',()=>{if(fitWheel()&&mode===2&&!running)renderExtra(0)}
 function wheel(){
 const PT=cv.height>1000
 let live=!!spin,t=Math.min(spinT,spin?spin.D:0),ids=live?spin.ids:pool(),pockets=live?spin.pockets:wheelPockets(ids),m=pockets.length,step=2*pi/Math.max(1,m),w=live?wheelAngle(t):wheelRest
-let won=live&&t>=spin.tLand,now=performance.now()/1000,sp=live?Math.max(.15,1-t/spin.D):0,litIdx=live&&!won&&t>spin.tLand-5?pointerAt(t).idx:-1
+let won=live&&t>=spin.tLand,now=performance.now()/1000,sp=live?Math.max(.15,1-t/spin.D):0,litIdx=live&&!won?pointerAt(t).idx:-1
 const NF='system-ui,"Apple SD Gothic Neo",sans-serif',gold='#f4c14f'
 function lab(text,x,y,size,color,mw,align='center'){c.font='800 '+size+'px '+NF;c.textAlign=align;c.textBaseline='middle';c.lineWidth=5;c.strokeStyle='#0b0e1f';c.lineJoin='round';c.strokeText(text,x,y,mw);c.fillStyle=color;c.fillText(text,x,y,mw)}
 function glowRing(r,width,color,blur){c.beginPath();c.arc(0,0,r,0,2*pi);c.lineWidth=width;c.strokeStyle=color;c.shadowColor=color;c.shadowBlur=blur;c.stroke();c.shadowBlur=0}
