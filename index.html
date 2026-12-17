@@ -335,7 +335,7 @@ main header #fullGame{flex:none;width:30px;height:30px;padding:0;font:21px/1 san
 main:fullscreen,main.focusGame{position:fixed;inset:0;z-index:9999;width:100%;height:100dvh;max-width:none;margin:0;overflow:auto;background:#090c14}
 main:not([data-game="3"]) .pinOnly{display:none!important}
 #routeInfo{text-align:center;font-weight:bold;font-size:clamp(10px,2.5vw,14px);color:#aee6ff;padding:7px 0;white-space:pre}
-main[data-game="3"] #toolbar{display:grid;grid-template-columns:auto 82px 55px 86px 62px 144px 39px;gap:6px;justify-content:center;overflow:visible}
+main[data-game="3"] #toolbar{display:grid;grid-template-columns:auto 82px 55px 86px 62px 144px 39px 90px;gap:6px;justify-content:center;overflow:visible}main[data-game="3"] #toolbar #clearWheel:not([hidden]){width:100%;min-width:0;margin:0;height:36px;min-height:0}
 main[data-game="3"] #toolbar .acts{display:contents}
 main[data-game="3"] #toolbar :is(.countBox){display:flex;align-items:center;gap:4px;padding:0;white-space:nowrap;font-size:13px}
 main[data-game="3"] #toolbar :is(.acts button,#sound,#rate,#num):not([hidden]){box-sizing:border-box;display:grid;place-items:center;min-width:0;width:100%;height:36px;padding:0 3px;font-size:13px;white-space:nowrap;text-align:center;border-radius:8px;order:0}
@@ -1307,7 +1307,7 @@ textAt('숨겨진 사다리',w/2,mid,24,'#ffffff')
 textAt('캐릭터를 누르거나 전체 출발을 선택하세요',w/2,mid+32,13,'#9aa3c2')}}
 function startOne(i){
 if(mode!==1||records.includes(i)||crowd.some(r=>r.id===i))return
-launchLadder([i])}
+setAuto(false);launchLadder([i])}
 function ladderParty(id){if(finished)finale();else if(/당첨|1등|우승|대상|상품/.test(prize(routes[id].at(-1))))confetti(80)}
 function startAll(){
 if(mode!==1)return
@@ -1319,7 +1319,7 @@ if(!started){ladderNames=Array.from({length:N},(_,k)=>name(k));started=true}
 audio();active=-1
 const t0=gnow()
 for(const id of ids){let el=document.createElement('div');el.className='runner';portrait(el,id);$('#ladderStage').append(el);crowd.push({id,el,f:0,done:false,t0,last:-1,dur:Math.min(8900,steps(id).at(-1)[2]*99)})}
-if(!running){running=true;lock(true)}
+if(!running){running=true;lock(true);ladderLoop=false}
 ladderUI();pauseLabel()
 if(ladderLoop)return
 ladderLoop=true
@@ -2094,11 +2094,14 @@ pins();rafPin=requestAnimationFrame(pinLoop)}
 pinGo.onclick=()=>{if(!running){go.click();return}cancelAnimationFrame(rafPin);pausedPin=!pausedPin;playScore(!pausedPin);lastPin=performance.now();pinPanel();pins();if(!pausedPin)rafPin=requestAnimationFrame(pinLoop)}
 var quietMix=false,autoTimer=0
 function mixSound(){if(quietMix)note(700,900,.03,.035);else note(550,820,.13,.1)}
+var holdMix=false
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#tops'))holdMix=true},true)
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>setTimeout(()=>holdMix=false,60),true)
 function setAuto(on){clearInterval(autoTimer);autoTimer=0
 for(let b of [$('#autoMix'),$('#autoPin')]){b.setAttribute('aria-pressed',on);b.textContent=b.id==='autoPin'?(on?'멈춤':'자동'):(on?'■ 멈춤':'⇄ 자동')}
 if(on){audio();autoTimer=setInterval(()=>{let btn=mode===3?$('#mixPin'):mixBtn
 if(running||btn.disabled||mode===1&&started)return setAuto(false)
-if(document.activeElement&&document.activeElement.matches('nav input,#rules input'))return
+if(document.activeElement&&document.activeElement.matches('nav input,#rules input')||holdMix)return
 quietMix=true;btn.click();quietMix=false},420)}}
 for(let b of [$('#autoMix'),$('#autoPin')])b.onclick=()=>{if(!running)setAuto(!autoTimer)}
 for(let b of [go,pinGo,$('#allGo')])b.addEventListener('click',()=>setAuto(false),true)
